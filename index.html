@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AssetOS — IT Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0f12;
+  --surface: #141720;
+  --surface2: #1c2030;
+  --surface3: #242840;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --text2: #8b90a0;
+  --text3: #555a6e;
+  --accent: #4f8ef7;
+  --accent-dim: rgba(79,142,247,0.15);
+  --accent-glow: rgba(79,142,247,0.3);
+  --green: #3dd68c;
+  --green-dim: rgba(61,214,140,0.12);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --red: #f25f5c;
+  --red-dim: rgba(242,95,92,0.12);
+  --purple: #a78bfa;
+  --purple-dim: rgba(167,139,250,0.12);
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+}
+
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── LOGIN ── */
+#login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  position: relative;
+}
+#login-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(79,142,247,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.login-card {
+  width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 40px;
+  position: relative;
+  z-index: 1;
+}
+.login-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--accent);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.logo-text { font-family: var(--mono); font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.logo-text span { color: var(--accent); }
+
+.login-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+.login-sub { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); margin-bottom: 6px; }
+.field input, .field select {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+.field select option { background: var(--surface2); }
+
+.btn-primary {
+  width: 100%;
+  padding: 11px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 8px;
+}
+.btn-primary:hover { background: #3a7ef0; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.login-hint {
+  margin-top: 20px;
+  padding: 12px;
+  background: var(--surface2);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text2);
+  font-family: var(--mono);
+  line-height: 1.8;
+}
+.login-hint strong { color: var(--accent); }
+
+.login-err { color: var(--red); font-size: 12px; margin-top: 8px; display: none; }
+
+/* ── APP SHELL ── */
+#app { display: none; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.topbar-logo { font-family: var(--mono); font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.topbar-logo .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+.topbar-nav { display: flex; gap: 2px; flex: 1; margin-left: 16px; }
+.nav-btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--text2);
+  font-family: var(--sans);
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.nav-btn:hover { color: var(--text); background: var(--surface2); }
+.nav-btn.active { color: var(--text); background: var(--surface3); }
+.nav-btn .badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 100px;
+}
+
+.topbar-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.user-chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px 5px 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 100px;
+  font-size: 12px;
+}
+.avatar {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+}
+.role-tag {
+  font-size: 10px;
+  font-family: var(--mono);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.role-admin { background: rgba(167,139,250,0.2); color: var(--purple); }
+.role-employee { background: var(--green-dim); color: var(--green); }
+
+.btn-logout {
+  padding: 5px 12px;
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.15s;
+}
+.btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+/* ── CONTENT ── */
+.content { flex: 1; padding: 28px 28px; max-width: 1400px; margin: 0 auto; width: 100%; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── STAT CARDS ── */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card.blue::before { background: var(--accent); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.amber::before { background: var(--amber); }
+.stat-card.red::before { background: var(--red); }
+
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text2); margin-bottom: 8px; }
+.stat-value { font-family: var(--mono); font-size: 32px; font-weight: 600; line-height: 1; }
+.stat-value.blue { color: var(--accent); }
+.stat-value.green { color: var(--green); }
+.stat-value.amber { color: var(--amber); }
+.stat-value.red { color: var(--red); }
+.stat-sub { font-size: 12px; color: var(--text3); margin-top: 6px; }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px;
+}
+.section-title { font-size: 15px; font-weight: 600; }
+.section-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+/* ── TABLE ── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.table-toolbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.search-box {
+  flex: 1;
+  padding: 7px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  outline: none;
+}
+.search-box:focus { border-color: var(--accent); }
+.search-box::placeholder { color: var(--text3); }
+
+.filter-select {
+  padding: 7px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text2);
+  font-family: var(--sans);
+  font-size: 12px;
+  outline: none;
+}
+.filter-select:focus { border-color: var(--accent); }
+.filter-select option { background: var(--surface2); }
+
+.btn-sm {
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn-accent { background: var(--accent); color: #fff; }
+.btn-accent:hover { background: #3a7ef0; }
+.btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(242,95,92,0.25); }
+.btn-danger:hover { background: rgba(242,95,92,0.2); }
+.btn-ghost-sm { background: var(--surface2); color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost-sm:hover { color: var(--text); border-color: var(--border2); background: var(--surface3); }
+
+table { width: 100%; border-collapse: collapse; }
+thead tr { border-bottom: 1px solid var(--border); }
+th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+td {
+  padding: 12px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tbody tr { transition: background 0.1s; }
+tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+.item-name { font-weight: 600; color: var(--text); font-size: 13px; }
+.item-id { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.badge {
+  display: inline-flex; align-items: center;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 100px;
+  white-space: nowrap;
+}
+.badge-green { background: var(--green-dim); color: var(--green); }
+.badge-amber { background: var(--amber-dim); color: var(--amber); }
+.badge-red { background: var(--red-dim); color: var(--red); }
+.badge-blue { background: var(--accent-dim); color: var(--accent); }
+.badge-purple { background: var(--purple-dim); color: var(--purple); }
+
+.price-cell { font-family: var(--mono); font-size: 13px; color: var(--text); }
+
+.action-btns { display: flex; gap: 6px; }
+.icon-btn {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  font-size: 14px;
+  color: var(--text2);
+  transition: all 0.15s;
+}
+.icon-btn:hover { background: var(--surface3); color: var(--text); }
+.icon-btn.del:hover { border-color: rgba(242,95,92,0.4); color: var(--red); background: var(--red-dim); }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  width: 500px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  animation: slideUp 0.2s ease;
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+.modal-title { font-size: 17px; font-weight: 600; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; }
+.modal-close { cursor: pointer; color: var(--text3); font-size: 20px; background: none; border: none; color: var(--text2); transition: color 0.15s; }
+.modal-close:hover { color: var(--red); }
+
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.modal-grid .full { grid-column: 1 / -1; }
+.modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+/* ── EMPLOYEES ── */
+.employee-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.employee-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: border-color 0.2s;
+}
+.employee-card:hover { border-color: var(--border2); }
+.emp-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.emp-avatar {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+.emp-name { font-weight: 600; font-size: 14px; }
+.emp-id { font-family: var(--mono); font-size: 11px; color: var(--text3); }
+.emp-details { display: flex; flex-direction: column; gap: 5px; }
+.emp-row { display: flex; justify-content: space-between; align-items: center; }
+.emp-key { font-size: 11px; color: var(--text3); }
+.emp-val { font-size: 12px; font-weight: 500; }
+.emp-actions { display: flex; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.emp-actions button { flex: 1; }
+
+/* ── ACTIVITY LOG ── */
+.log-list { display: flex; flex-direction: column; gap: 0; }
+.log-item {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.log-item:last-child { border-bottom: none; }
+.log-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+.log-msg { font-size: 13px; flex: 1; }
+.log-who { color: var(--text); font-weight: 500; }
+.log-time { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* ── EMPLOYEE VIEW ── */
+.emp-welcome {
+  background: linear-gradient(135deg, var(--surface2) 0%, var(--surface) 100%);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 24px;
+  display: flex; align-items: center; gap: 20px;
+}
+.emp-welcome-avatar {
+  width: 60px; height: 60px;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.emp-welcome-name { font-size: 22px; font-weight: 600; }
+.emp-welcome-role { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.emp-welcome-dept { margin-top: 8px; }
+
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.asset-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  transition: all 0.2s;
+}
+.asset-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+.asset-icon { font-size: 24px; margin-bottom: 12px; }
+.asset-card-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.asset-card-cat { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--mono); }
+.asset-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.asset-qty { font-family: var(--mono); font-size: 20px; font-weight: 600; }
+
+/* ── EMPTY STATE ── */
+.empty-state { padding: 60px 20px; text-align: center; color: var(--text3); }
+.empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+.empty-state p { font-size: 14px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-size: 13px;
+  z-index: 999;
+  display: flex; align-items: center; gap: 10px;
+  transform: translateY(80px);
+  opacity: 0;
+  transition: all 0.3s;
+  max-width: 320px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.success { border-color: rgba(61,214,140,0.3); }
+.toast.error { border-color: rgba(242,95,92,0.3); }
+
+.no-access {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--text3);
+  font-size: 14px;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="grid-bg"></div>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">IT</div>
+      <span class="logo-text">Asset<span>OS</span></span>
+    </div>
+    <div class="login-title">Welcome back</div>
+    <div class="login-sub">Sign in to your inventory portal</div>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password">
+    </div>
+    <div id="login-err" class="login-err">Invalid credentials. Please try again.</div>
+    <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+
+    <div class="login-hint">
+      <strong>Admin</strong> → user: <code>admin</code> / pass: <code>admin123</code><br>
+      <strong>Employee</strong> → user: <code>sara</code> / pass: <code>emp123</code><br>
+      <strong>Employee</strong> → user: <code>james</code> / pass: <code>emp123</code>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-logo"><div class="dot"></div>AssetOS</div>
+    <div class="topbar-nav" id="topbar-nav"></div>
+    <div class="topbar-right">
+      <div class="user-chip">
+        <div class="avatar" id="top-avatar" style="background:#4f8ef7"></div>
+        <span id="top-name" style="font-size:13px;font-weight:500"></span>
+        <span class="role-tag" id="top-role"></span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- ADMIN PAGES -->
+    <div class="page" id="page-dashboard">
+      <div class="section-header" style="margin-bottom:20px">
+        <div>
+          <div class="section-title" style="font-size:20px">Dashboard</div>
+          <div class="section-sub">Real-time IT asset overview</div>
+        </div>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text3)" id="dash-time"></span>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div style="display:grid;grid-template-columns:1fr 340px;gap:20px">
+        <div>
+          <div class="section-header"><div class="section-title">Recent Activity</div></div>
+          <div class="table-wrap"><div class="log-list" id="activity-log"></div></div>
+        </div>
+        <div>
+          <div class="section-header"><div class="section-title">Low Stock Alerts</div></div>
+          <div class="table-wrap" id="low-stock-panel"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-inventory">
+      <div class="section-header">
+        <div>
+          <div class="section-title" style="font-size:20px">Inventory</div>
+          <div class="section-sub">All IT assets and equipment</div>
+        </div>
+        <button class="btn-sm btn-accent" onclick="openAddItem()">+ Add Asset</button>
+      </div>
+      <div class="table-wrap">
+        <div class="table-toolbar">
+          <input class="search-box" placeholder="Search assets…" oninput="filterInventory(this.value)" id="inv-search">
+          <select class="filter-select" onchange="filterInventory()" id="inv-cat-filter">
+            <option value="">All Categories</option>
+          </select>
+          <select class="filter-select" onchange="filterInventory()" id="inv-status-filter">
+            <option value="">All Status</option>
+            <option>In Stock</option>
+            <option>Low Stock</option>
+            <option>Out of Stock</option>
+            <option>Discontinued</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Total Value</th>
+              <th>Location</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inv-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="page" id="page-employees">
+      <div class="section-header">
+        <div>
+          <div class="section-title" style="font-size:20px">Employees</div>
+          <div class="section-sub">Manage staff accounts and access</div>
+        </div>
+        <button class="btn-sm btn-accent" onclick="openAddEmployee()">+ Add Employee</button>
+      </div>
+      <div class="employee-grid" id="employee-grid"></div>
+    </div>
+
+    <div class="page" id="page-reports">
+      <div class="section-header">
+        <div>
+          <div class="section-title" style="font-size:20px">Reports</div>
+          <div class="section-sub">Asset value and category breakdown</div>
+        </div>
+      </div>
+      <div class="stat-grid" id="report-stats" style="grid-template-columns:repeat(3,1fr)"></div>
+      <div class="table-wrap" style="margin-top:0">
+        <div style="padding:16px;border-bottom:1px solid var(--border)">
+          <div style="font-weight:600;font-size:14px">Category Breakdown</div>
+        </div>
+        <table>
+          <thead><tr><th>Category</th><th>Items</th><th>Total Qty</th><th>Total Value</th><th>Avg Price</th></tr></thead>
+          <tbody id="report-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EMPLOYEE VIEW -->
+    <div class="page" id="page-emp-view">
+      <div class="emp-welcome" id="emp-welcome-banner"></div>
+      <div class="section-header">
+        <div class="section-title">Available IT Assets</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input class="search-box" style="width:220px" placeholder="Search…" oninput="filterEmpView(this.value)">
+          <select class="filter-select" onchange="filterEmpViewCat(this.value)" id="emp-cat-filter">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+      </div>
+      <div class="asset-grid" id="emp-asset-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-item">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-item-title">Add Asset</span>
+      <button class="modal-close" onclick="closeModal('modal-item')">×</button>
+    </div>
+    <div class="modal-grid">
+      <div class="field full"><label>Asset Name</label><input id="f-name" placeholder="MacBook Pro 14""></div>
+      <div class="field"><label>Category</label>
+        <select id="f-cat">
+          <option>Laptops</option><option>Desktops</option><option>Monitors</option>
+          <option>Keyboards & Mice</option><option>Networking</option><option>Servers</option>
+          <option>Mobile Devices</option><option>Peripherals</option><option>Other</option>
+        </select>
+      </div>
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option>In Stock</option><option>Low Stock</option><option>Out of Stock</option><option>Discontinued</option>
+        </select>
+      </div>
+      <div class="field"><label>Quantity</label><input id="f-qty" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Unit Price ($)</label><input id="f-price" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="field full"><label>Location / Room</label><input id="f-location" placeholder="Server Room A / Floor 2 Storage"></div>
+      <div class="field full"><label>Notes</label><input id="f-notes" placeholder="Optional notes…"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-ghost-sm" onclick="closeModal('modal-item')">Cancel</button>
+      <button class="btn-sm btn-accent" onclick="saveItem()">Save Asset</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-employee">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-emp-title">Add Employee</span>
+      <button class="modal-close" onclick="closeModal('modal-employee')">×</button>
+    </div>
+    <div class="modal-grid">
+      <div class="field"><label>First Name</label><input id="e-first" placeholder="Sara"></div>
+      <div class="field"><label>Last Name</label><input id="e-last" placeholder="Ahmed"></div>
+      <div class="field full"><label>Username</label><input id="e-user" placeholder="sara.ahmed"></div>
+      <div class="field full"><label>Password</label><input id="e-pass" type="password" placeholder="Set password"></div>
+      <div class="field"><label>Department</label>
+        <select id="e-dept">
+          <option>Engineering</option><option>Design</option><option>Marketing</option>
+          <option>Finance</option><option>HR</option><option>Operations</option><option>IT</option>
+        </select>
+      </div>
+      <div class="field"><label>Role / Title</label><input id="e-role" placeholder="Software Engineer"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-ghost-sm" onclick="closeModal('modal-employee')">Cancel</button>
+      <button class="btn-sm btn-accent" onclick="saveEmployee()">Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-price">
+  <div class="modal" style="width:360px">
+    <div class="modal-title">
+      <span>Update Price</span>
+      <button class="modal-close" onclick="closeModal('modal-price')">×</button>
+    </div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:16px" id="price-item-name"></div>
+    <div class="field"><label>Current Price</label><input id="p-current" disabled style="color:var(--text3)"></div>
+    <div class="field"><label>New Unit Price ($)</label><input id="p-new" type="number" min="0" step="0.01" placeholder="0.00"></div>
+    <div class="modal-footer">
+      <button class="btn-sm btn-ghost-sm" onclick="closeModal('modal-price')">Cancel</button>
+      <button class="btn-sm btn-accent" onclick="savePrice()">Update Price</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const USERS = [
+  { username: 'admin', password: 'admin123', role: 'admin', name: 'Admin', color: '#a78bfa' },
+  { username: 'sara', password: 'emp123', role: 'employee', name: 'Sara Ahmed', dept: 'Engineering', empRole: 'Software Engineer', color: '#3dd68c', id: 'EMP001' },
+  { username: 'james', password: 'emp123', role: 'employee', name: 'James Liu', dept: 'Design', empRole: 'UI Designer', color: '#f5a623', id: 'EMP002' },
+];
+
+let employees = [
+  { id: 'EMP001', first: 'Sara', last: 'Ahmed', username: 'sara', password: 'emp123', dept: 'Engineering', role: 'Software Engineer', color: '#3dd68c' },
+  { id: 'EMP002', first: 'James', last: 'Liu', username: 'james', password: 'emp123', dept: 'Design', role: 'UI Designer', color: '#f5a623' },
+  { id: 'EMP003', first: 'Maya', last: 'Patel', username: 'maya', password: 'emp123', dept: 'Marketing', role: 'Marketing Manager', color: '#f25f5c' },
+];
+
+let inventory = [
+  { id: 'AST001', name: 'MacBook Pro 14"', category: 'Laptops', status: 'In Stock', qty: 24, price: 1999, location: 'Floor 2 Storage', notes: 'M3 Pro chip' },
+  { id: 'AST002', name: 'Dell UltraSharp 27" 4K', category: 'Monitors', status: 'In Stock', qty: 18, price: 649, location: 'Floor 2 Storage', notes: '' },
+  { id: 'AST003', name: 'HP EliteBook 840', category: 'Laptops', status: 'Low Stock', qty: 3, price: 1299, location: 'IT Closet B', notes: 'For Finance team' },
+  { id: 'AST004', name: 'Cisco Catalyst 2960', category: 'Networking', status: 'In Stock', qty: 6, price: 2400, location: 'Server Room A', notes: '' },
+  { id: 'AST005', name: 'Logitech MX Keys', category: 'Keyboards & Mice', status: 'In Stock', qty: 42, price: 109, location: 'Floor 1 Storage', notes: 'Includes MX Master 3' },
+  { id: 'AST006', name: 'iPhone 15 Pro', category: 'Mobile Devices', status: 'Low Stock', qty: 2, price: 999, location: 'IT Closet B', notes: 'Dev devices' },
+  { id: 'AST007', name: 'Dell PowerEdge R750', category: 'Servers', status: 'In Stock', qty: 4, price: 8500, location: 'Server Room A', notes: 'Rack Unit 12-15' },
+  { id: 'AST008', name: 'Samsung 27" FHD', category: 'Monitors', status: 'Out of Stock', qty: 0, price: 299, location: '—', notes: 'Awaiting reorder' },
+  { id: 'AST009', name: 'iPad Pro 12.9"', category: 'Mobile Devices', status: 'In Stock', qty: 8, price: 1099, location: 'Floor 2 Storage', notes: 'With Apple Pencil' },
+  { id: 'AST010', name: 'Jabra Evolve2 85', category: 'Peripherals', status: 'In Stock', qty: 15, price: 379, location: 'Floor 1 Storage', notes: 'ANC headsets' },
+];
+
+let activityLog = [
+  { msg: 'Added <b>MacBook Pro 14"</b> × 5 to inventory', who: 'Admin', time: '10 min ago', color: '#3dd68c' },
+  { msg: 'Updated price of <b>iPhone 15 Pro</b> to $999', who: 'Admin', time: '1 hr ago', color: '#4f8ef7' },
+  { msg: 'Added new employee <b>James Liu</b>', who: 'Admin', time: '3 hr ago', color: '#a78bfa' },
+  { msg: '<b>HP EliteBook 840</b> is now Low Stock (3 left)', who: 'System', time: 'Yesterday', color: '#f5a623' },
+  { msg: 'Added <b>Jabra Evolve2 85</b> × 15 to inventory', who: 'Admin', time: 'Yesterday', color: '#3dd68c' },
+];
+
+let currentUser = null;
+let editItemId = null;
+let editEmpId = null;
+let priceItemId = null;
+
+const ICONS = {
+  'Laptops': '💻', 'Desktops': '🖥️', 'Monitors': '🖥️', 'Keyboards & Mice': '⌨️',
+  'Networking': '🌐', 'Servers': '🗄️', 'Mobile Devices': '📱', 'Peripherals': '🎧', 'Other': '📦'
+};
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pass').value;
+  const user = USERS.find(x => x.username === u && x.password === p)
+    || employees.find(x => x.username === u && x.password === p && (x => ({ ...x, role: 'employee', name: x.first + ' ' + x.last }))(x));
+
+  // also check dynamically added employees
+  const empUser = employees.find(x => x.username === u && x.password === p);
+  const found = USERS.find(x => x.username === u && x.password === p) || (empUser ? { ...empUser, role: 'employee', name: empUser.first + ' ' + empUser.last, color: empUser.color || '#4f8ef7' } : null);
+
+  if (!found) {
+    document.getElementById('login-err').style.display = 'block'; return;
+  }
+  document.getElementById('login-err').style.display = 'none';
+  currentUser = found;
+  startApp();
+}
+
+document.getElementById('login-user').addEventListener('keydown', e => e.key === 'Enter' && document.getElementById('login-pass').focus());
+document.getElementById('login-pass').addEventListener('keydown', e => e.key === 'Enter' && doLogin());
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+}
+
+// ══════════════════════════════════════════════════
+// APP INIT
+// ══════════════════════════════════════════════════
+function startApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  document.getElementById('top-avatar').textContent = initials;
+  document.getElementById('top-avatar').style.background = currentUser.color || '#4f8ef7';
+  document.getElementById('top-name').textContent = currentUser.name;
+
+  const roleEl = document.getElementById('top-role');
+  if (currentUser.role === 'admin') {
+    roleEl.textContent = 'ADMIN';
+    roleEl.className = 'role-tag role-admin';
+    buildAdminNav();
+    showPage('dashboard');
+  } else {
+    roleEl.textContent = 'EMPLOYEE';
+    roleEl.className = 'role-tag role-employee';
+    buildEmployeeNav();
+    showPage('emp-view');
+  }
+  updateDashTime();
+}
+
+function buildAdminNav() {
+  document.getElementById('topbar-nav').innerHTML = `
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showPage('inventory',this)">📦 Inventory</button>
+    <button class="nav-btn" onclick="showPage('employees',this)">👥 Employees</button>
+    <button class="nav-btn" onclick="showPage('reports',this)">📈 Reports</button>
+  `;
+}
+
+function buildEmployeeNav() {
+  document.getElementById('topbar-nav').innerHTML = `
+    <button class="nav-btn active" onclick="showPage('emp-view',this)">📦 Asset Catalog</button>
+  `;
+}
+
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'inventory') renderInventory();
+  if (name === 'employees') renderEmployees();
+  if (name === 'reports') renderReports();
+  if (name === 'emp-view') renderEmpView();
+}
+
+// ══════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════
+function updateDashTime() {
+  const el = document.getElementById('dash-time');
+  if (el) el.textContent = new Date().toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderDashboard() {
+  updateDashTime();
+  const total = inventory.length;
+  const totalQty = inventory.reduce((s, i) => s + i.qty, 0);
+  const totalVal = inventory.reduce((s, i) => s + i.qty * i.price, 0);
+  const lowStock = inventory.filter(i => i.status === 'Low Stock' || i.status === 'Out of Stock').length;
+
+  document.getElementById('stat-grid').innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Total Assets</div><div class="stat-value blue">${total}</div><div class="stat-sub">unique SKUs</div></div>
+    <div class="stat-card green"><div class="stat-label">Total Units</div><div class="stat-value green">${totalQty}</div><div class="stat-sub">across all categories</div></div>
+    <div class="stat-card amber"><div class="stat-label">Portfolio Value</div><div class="stat-value amber">$${totalVal.toLocaleString()}</div><div class="stat-sub">at current prices</div></div>
+    <div class="stat-card red"><div class="stat-label">Alerts</div><div class="stat-value red">${lowStock}</div><div class="stat-sub">low/out of stock items</div></div>
+  `;
+
+  document.getElementById('activity-log').innerHTML = activityLog.map(l => `
+    <div class="log-item">
+      <div class="log-dot" style="background:${l.color}"></div>
+      <div>
+        <div class="log-msg"><span class="log-who">${l.who}:</span> ${l.msg}</div>
+        <div class="log-time">${l.time}</div>
+      </div>
+    </div>
+  `).join('');
+
+  const alerts = inventory.filter(i => i.status === 'Low Stock' || i.status === 'Out of Stock');
+  const panel = document.getElementById('low-stock-panel');
+  if (!alerts.length) {
+    panel.innerHTML = '<div class="empty-state"><div class="icon">✅</div><p>All items are well stocked</p></div>';
+  } else {
+    panel.innerHTML = alerts.map(i => `
+      <div class="log-item">
+        <div class="log-dot" style="background:${i.status === 'Out of Stock' ? '#f25f5c' : '#f5a623'}"></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500">${i.name}</div>
+          <div style="display:flex;justify-content:space-between;margin-top:3px">
+            <span style="font-size:11px;color:var(--text3)">${i.category}</span>
+            <span class="badge ${i.status === 'Out of Stock' ? 'badge-red' : 'badge-amber'}">${i.status}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+// ══════════════════════════════════════════════════
+// INVENTORY
+// ══════════════════════════════════════════════════
+function renderInventory(filter = '', catFilter = '', statusFilter = '') {
+  const cats = [...new Set(inventory.map(i => i.category))].sort();
+  const catSel = document.getElementById('inv-cat-filter');
+  const cur = catSel.value;
+  catSel.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('');
+
+  const search = filter || document.getElementById('inv-search')?.value || '';
+  const cat = catFilter || document.getElementById('inv-cat-filter')?.value || '';
+  const status = statusFilter || document.getElementById('inv-status-filter')?.value || '';
+
+  let items = inventory.filter(i => {
+    const matchS = !search || i.name.toLowerCase().includes(search.toLowerCase()) || i.id.toLowerCase().includes(search.toLowerCase());
+    const matchC = !cat || i.category === cat;
+    const matchSt = !status || i.status === status;
+    return matchS && matchC && matchSt;
+  });
+
+  const statusBadge = s => {
+    if (s === 'In Stock') return 'badge-green';
+    if (s === 'Low Stock') return 'badge-amber';
+    if (s === 'Out of Stock') return 'badge-red';
+    return 'badge-blue';
+  };
+
+  document.getElementById('inv-table-body').innerHTML = items.length ? items.map(i => `
+    <tr>
+      <td>
+        <div class="item-name">${i.name}</div>
+        <div class="item-id">${i.id}</div>
+      </td>
+      <td><span style="font-size:12px;color:var(--text2)">${ICONS[i.category] || '📦'} ${i.category}</span></td>
+      <td><span class="badge ${statusBadge(i.status)}">${i.status}</span></td>
+      <td><span style="font-family:var(--mono);font-weight:600;color:var(--text)">${i.qty}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="price-cell">$${i.price.toLocaleString()}</span>
+          <button class="icon-btn" title="Update Price" onclick="openPrice('${i.id}')">✏️</button>
+        </div>
+      </td>
+      <td><span class="price-cell">$${(i.qty * i.price).toLocaleString()}</span></td>
+      <td><span style="font-size:12px;color:var(--text3)">${i.location}</span></td>
+      <td>
+        <div class="action-btns">
+          <button class="icon-btn" title="Edit" onclick="openEditItem('${i.id}')">📝</button>
+          <button class="icon-btn del" title="Delete" onclick="deleteItem('${i.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="icon">🔍</div><p>No assets found</p></div></td></tr>`;
+}
+
+function filterInventory(val) { renderInventory(); }
+
+function openAddItem() {
+  editItemId = null;
+  document.getElementById('modal-item-title').textContent = 'Add Asset';
+  ['f-name','f-qty','f-price','f-location','f-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-cat').value = 'Laptops';
+  document.getElementById('f-status').value = 'In Stock';
+  openModal('modal-item');
+}
+
+function openEditItem(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  editItemId = id;
+  document.getElementById('modal-item-title').textContent = 'Edit Asset';
+  document.getElementById('f-name').value = item.name;
+  document.getElementById('f-cat').value = item.category;
+  document.getElementById('f-status').value = item.status;
+  document.getElementById('f-qty').value = item.qty;
+  document.getElementById('f-price').value = item.price;
+  document.getElementById('f-location').value = item.location;
+  document.getElementById('f-notes').value = item.notes;
+  openModal('modal-item');
+}
+
+function saveItem() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Asset name is required', 'error'); return; }
+  const data = {
+    name,
+    category: document.getElementById('f-cat').value,
+    status: document.getElementById('f-status').value,
+    qty: parseInt(document.getElementById('f-qty').value) || 0,
+    price: parseFloat(document.getElementById('f-price').value) || 0,
+    location: document.getElementById('f-location').value.trim() || '—',
+    notes: document.getElementById('f-notes').value.trim(),
+  };
+  if (editItemId) {
+    const idx = inventory.findIndex(i => i.id === editItemId);
+    inventory[idx] = { ...inventory[idx], ...data };
+    addLog(`Updated asset <b>${data.name}</b>`, '#4f8ef7');
+    toast('Asset updated');
+  } else {
+    const id = 'AST' + String(inventory.length + 1).padStart(3, '0');
+    inventory.push({ id, ...data });
+    addLog(`Added <b>${data.name}</b> × ${data.qty} to inventory`, '#3dd68c');
+    toast('Asset added');
+  }
+  closeModal('modal-item');
+  renderInventory();
+}
+
+function deleteItem(id) {
+  const item = inventory.find(i => i.id === id);
+  if (!confirm(`Delete "${item.name}"?`)) return;
+  inventory = inventory.filter(i => i.id !== id);
+  addLog(`Removed <b>${item.name}</b> from inventory`, '#f25f5c');
+  toast('Asset deleted');
+  renderInventory();
+}
+
+function openPrice(id) {
+  const item = inventory.find(i => i.id === id);
+  priceItemId = id;
+  document.getElementById('price-item-name').textContent = item.name;
+  document.getElementById('p-current').value = '$' + item.price.toLocaleString();
+  document.getElementById('p-new').value = '';
+  openModal('modal-price');
+}
+
+function savePrice() {
+  const newPrice = parseFloat(document.getElementById('p-new').value);
+  if (isNaN(newPrice) || newPrice < 0) { toast('Enter a valid price', 'error'); return; }
+  const item = inventory.find(i => i.id === priceItemId);
+  const old = item.price;
+  item.price = newPrice;
+  addLog(`Updated price of <b>${item.name}</b> from $${old} → $${newPrice}`, '#4f8ef7');
+  closeModal('modal-price');
+  toast('Price updated');
+  renderInventory();
+}
+
+// ══════════════════════════════════════════════════
+// EMPLOYEES
+// ══════════════════════════════════════════════════
+const EMP_COLORS = ['#3dd68c','#4f8ef7','#f5a623','#f25f5c','#a78bfa','#22d3ee'];
+function renderEmployees() {
+  document.getElementById('employee-grid').innerHTML = employees.map(e => `
+    <div class="employee-card">
+      <div class="emp-header">
+        <div class="emp-avatar" style="background:${e.color || '#4f8ef7'}">${e.first[0]}${e.last[0]}</div>
+        <div>
+          <div class="emp-name">${e.first} ${e.last}</div>
+          <div class="emp-id">${e.id}</div>
+        </div>
+      </div>
+      <div class="emp-details">
+        <div class="emp-row"><span class="emp-key">Username</span><span class="emp-val" style="font-family:var(--mono);font-size:11px">@${e.username}</span></div>
+        <div class="emp-row"><span class="emp-key">Department</span><span class="emp-val">${e.dept}</span></div>
+        <div class="emp-row"><span class="emp-key">Role</span><span class="emp-val">${e.role}</span></div>
+        <div class="emp-row"><span class="emp-key">Access</span><span class="badge badge-green" style="font-size:10px">Employee</span></div>
+      </div>
+      <div class="emp-actions">
+        <button class="btn-sm btn-ghost-sm" onclick="openEditEmployee('${e.id}')">Edit</button>
+        <button class="btn-sm btn-danger" onclick="deleteEmployee('${e.id}')">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAddEmployee() {
+  editEmpId = null;
+  document.getElementById('modal-emp-title').textContent = 'Add Employee';
+  ['e-first','e-last','e-user','e-pass','e-role'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('e-dept').value = 'Engineering';
+  openModal('modal-employee');
+}
+
+function openEditEmployee(id) {
+  const e = employees.find(x => x.id === id);
+  if (!e) return;
+  editEmpId = id;
+  document.getElementById('modal-emp-title').textContent = 'Edit Employee';
+  document.getElementById('e-first').value = e.first;
+  document.getElementById('e-last').value = e.last;
+  document.getElementById('e-user').value = e.username;
+  document.getElementById('e-pass').value = '';
+  document.getElementById('e-dept').value = e.dept;
+  document.getElementById('e-role').value = e.role;
+  openModal('modal-employee');
+}
+
+function saveEmployee() {
+  const first = document.getElementById('e-first').value.trim();
+  const last = document.getElementById('e-last').value.trim();
+  const username = document.getElementById('e-user').value.trim();
+  const pass = document.getElementById('e-pass').value;
+  if (!first || !last || !username) { toast('Name and username required', 'error'); return; }
+
+  if (editEmpId) {
+    const idx = employees.findIndex(e => e.id === editEmpId);
+    employees[idx] = { ...employees[idx], first, last, username, dept: document.getElementById('e-dept').value, role: document.getElementById('e-role').value };
+    if (pass) employees[idx].password = pass;
+    addLog(`Updated employee <b>${first} ${last}</b>`, '#4f8ef7');
+    toast('Employee updated');
+  } else {
+    const id = 'EMP' + String(employees.length + 1).padStart(3, '0');
+    const color = EMP_COLORS[employees.length % EMP_COLORS.length];
+    employees.push({ id, first, last, username, password: pass || 'emp123', dept: document.getElementById('e-dept').value, role: document.getElementById('e-role').value, color });
+    addLog(`Added new employee <b>${first} ${last}</b>`, '#a78bfa');
+    toast('Employee added');
+  }
+  closeModal('modal-employee');
+  renderEmployees();
+}
+
+function deleteEmployee(id) {
+  const e = employees.find(x => x.id === id);
+  if (!confirm(`Remove ${e.first} ${e.last}?`)) return;
+  employees = employees.filter(x => x.id !== id);
+  addLog(`Removed employee <b>${e.first} ${e.last}</b>`, '#f25f5c');
+  toast('Employee removed');
+  renderEmployees();
+}
+
+// ══════════════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════════════
+function renderReports() {
+  const totalVal = inventory.reduce((s, i) => s + i.qty * i.price, 0);
+  const avgPrice = inventory.length ? inventory.reduce((s, i) => s + i.price, 0) / inventory.length : 0;
+  const cats = [...new Set(inventory.map(i => i.category))];
+
+  document.getElementById('report-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Total Value</div><div class="stat-value blue" style="font-size:24px">$${totalVal.toLocaleString()}</div><div class="stat-sub">all assets at current price</div></div>
+    <div class="stat-card green"><div class="stat-label">Categories</div><div class="stat-value green" style="font-size:24px">${cats.length}</div><div class="stat-sub">distinct asset types</div></div>
+    <div class="stat-card amber"><div class="stat-label">Avg Unit Price</div><div class="stat-value amber" style="font-size:24px">$${Math.round(avgPrice).toLocaleString()}</div><div class="stat-sub">across all SKUs</div></div>
+  `;
+
+  const rows = cats.map(cat => {
+    const items = inventory.filter(i => i.category === cat);
+    const qty = items.reduce((s, i) => s + i.qty, 0);
+    const val = items.reduce((s, i) => s + i.qty * i.price, 0);
+    const avgP = items.reduce((s, i) => s + i.price, 0) / items.length;
+    return { cat, count: items.length, qty, val, avgP };
+  }).sort((a, b) => b.val - a.val);
+
+  document.getElementById('report-table').innerHTML = rows.map(r => `
+    <tr>
+      <td><span style="font-weight:500;color:var(--text)">${ICONS[r.cat] || '📦'} ${r.cat}</span></td>
+      <td><span style="font-family:var(--mono)">${r.count}</span></td>
+      <td><span style="font-family:var(--mono)">${r.qty}</span></td>
+      <td><span class="price-cell">$${r.val.toLocaleString()}</span></td>
+      <td><span class="price-cell">$${Math.round(r.avgP).toLocaleString()}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════
+// EMPLOYEE VIEW
+// ══════════════════════════════════════════════════
+function renderEmpView() {
+  const u = currentUser;
+  const initials = u.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const empRecord = employees.find(e => e.username === u.username);
+  const dept = empRecord ? empRecord.dept : (u.dept || '—');
+  const role = empRecord ? empRecord.role : (u.empRole || '—');
+
+  document.getElementById('emp-welcome-banner').innerHTML = `
+    <div class="emp-welcome-avatar" style="background:${u.color || '#4f8ef7'}">${initials}</div>
+    <div>
+      <div class="emp-welcome-name">Hello, ${u.name.split(' ')[0]} 👋</div>
+      <div class="emp-welcome-role">${role} · ${dept}</div>
+      <div class="emp-welcome-dept" style="margin-top:10px;display:flex;gap:8px">
+        <span class="badge badge-green">Employee Portal</span>
+        <span class="badge badge-blue">Read Only Access</span>
+      </div>
+    </div>
+    <div style="margin-left:auto;text-align:right">
+      <div style="font-family:var(--mono);font-size:28px;font-weight:600;color:var(--accent)">${inventory.filter(i=>i.qty>0).length}</div>
+      <div style="font-size:12px;color:var(--text2)">assets available</div>
+    </div>
+  `;
+
+  const cats = [...new Set(inventory.map(i => i.category))].sort();
+  const catSel = document.getElementById('emp-cat-filter');
+  catSel.innerHTML = '<option value="">All Categories</option>' + cats.map(c => `<option>${c}</option>`).join('');
+
+  renderEmpAssets(inventory);
+}
+
+function renderEmpAssets(items) {
+  const statusBadge = s => {
+    if (s === 'In Stock') return 'badge-green';
+    if (s === 'Low Stock') return 'badge-amber';
+    if (s === 'Out of Stock') return 'badge-red';
+    return 'badge-blue';
+  };
+
+  document.getElementById('emp-asset-grid').innerHTML = items.length ? items.map(i => `
+    <div class="asset-card">
+      <div class="asset-icon">${ICONS[i.category] || '📦'}</div>
+      <div class="asset-card-name">${i.name}</div>
+      <div class="asset-card-cat">${i.category}</div>
+      <div class="asset-card-footer">
+        <div>
+          <div style="font-size:10px;color:var(--text3);margin-bottom:2px">QUANTITY</div>
+          <div class="asset-qty" style="color:${i.qty === 0 ? 'var(--red)' : i.qty <= 3 ? 'var(--amber)' : 'var(--green)'}">${i.qty}</div>
+        </div>
+        <span class="badge ${statusBadge(i.status)}">${i.status}</span>
+      </div>
+      ${i.location && i.location !== '—' ? `<div style="font-size:11px;color:var(--text3);margin-top:8px">📍 ${i.location}</div>` : ''}
+    </div>
+  `).join('') : `<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div><p>No assets found</p></div>`;
+}
+
+function filterEmpView(val) {
+  const cat = document.getElementById('emp-cat-filter').value;
+  const items = inventory.filter(i => {
+    const mS = !val || i.name.toLowerCase().includes(val.toLowerCase());
+    const mC = !cat || i.category === cat;
+    return mS && mC;
+  });
+  renderEmpAssets(items);
+}
+
+function filterEmpViewCat(cat) {
+  const search = document.querySelector('#page-emp-view .search-box')?.value || '';
+  filterEmpView(search);
+}
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+function addLog(msg, color) {
+  activityLog.unshift({ msg, who: 'Admin', time: 'Just now', color });
+  if (activityLog.length > 20) activityLog.pop();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = (type === 'success' ? '✅ ' : '❌ ') + msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
